@@ -1,7 +1,9 @@
 // Gesture handler must load before navigation modules (Expo Router requirement).
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
+import { Marcellus_400Regular } from "@expo-google-fonts/marcellus";
 import Constants from "expo-constants";
+import { useFonts } from "expo-font";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
@@ -17,7 +19,7 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -57,11 +59,23 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
+  const colors = useThemeColors();
+  const [fontsLoaded] = useFonts({ Marcellus_400Regular });
+  const detail = {
+    headerShown: true,
+    headerShadowVisible: false,
+    headerBackButtonDisplayMode: "minimal",
+    headerTintColor: colors.primary,
+    headerTitleStyle: { color: colors.foreground },
+    headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
+    contentStyle: { backgroundColor: colors.background },
+  } as const;
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
     if (Platform.OS !== "web") return;
-    colorScheme.set(userInterfaceStyle === "automatic" ? "system" : userInterfaceStyle);
+    // ARVIN STUDIO is dark in both appearances.
+    colorScheme.set("dark");
   }, []);
 
   useLayoutEffect(() => {
@@ -71,7 +85,7 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady) return null;
+  if (!entranceReady || !fontsLoaded) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -84,14 +98,20 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
-                <StatusBar style="auto" />
+                <StatusBar style="light" />
                 <ExpandHost>
                   <Stack
                     screenOptions={{
                       headerShown: false,
                       ...platformStackOptions,
                     }}
-                  />
+                  >
+                    <Stack.Screen name="(tabs)" />
+                    <Stack.Screen name="service/[id]" options={{ ...detail, title: "Layanan" }} />
+                    <Stack.Screen name="work/[id]" options={{ contentStyle: { backgroundColor: colors.background } }} />
+                    <Stack.Screen name="about" options={{ ...detail, title: "Tentang Kami" }} />
+                    <Stack.Screen name="pricing" options={{ ...detail, title: "Harga" }} />
+                  </Stack>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>
